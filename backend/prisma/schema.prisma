@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Represents a registered user account capable of booking events or administering listings.
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  /// Bcrypt/scrypt salted password hash; plaintext passwords are never persisted.
+  passwordHash String
+  /// Authorization role constrained at the application layer ("USER" | "ADMIN").
+  role         String    @default("USER")
+  createdAt    DateTime  @default(now())
+  bookings     Booking[]
+}
+
+/// Represents a scheduled ticketed event with finite seat inventory.
+model Event {
+  id             String    @id @default(cuid())
+  /// Human-readable unique event identifier (e.g., "CONC-2026-001").
+  code           String    @unique
+  name           String
+  venue          String
+  /// Event category constrained at the application layer ("concert" | "conference" | "sports" | "theatre").
+  category       String
+  startsAt       DateTime
+  /// Price per ticket stored in integer minor units (e.g., paise) to avoid floating-point rounding errors.
+  ticketPrice    Int
+  /// Remaining bookable seat count; decremented on booking and restored on cancellation.
+  seatsAvailable Int
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  bookings       Booking[]
+
+  @@index([startsAt])
+  @@index([category])
+}
+
+/// Represents a ticket reservation linking a User to an Event.
+model Booking {
+  id          String    @id @default(cuid())
+  userId      String
+  eventId     String
+  /// Number of seats reserved in this booking.
+  tickets     Int
+  /// Total booking amount stored in integer minor units (e.g., paise) to avoid floating-point rounding errors.
+  totalPrice  Int
+  bookedAt    DateTime  @default(now())
+  /// Booking lifecycle status constrained at the application layer ("CONFIRMED" | "CANCELLED").
+  status      String    @default("CONFIRMED")
+  /// Timestamp set when a booking is cancelled; null while confirmed.
+  cancelledAt DateTime?
+
+  user  User  @relation(fields: [userId], references: [id])
+  event Event @relation(fields: [eventId], references: [id])
+
+  @@index([userId])
+  @@index([eventId])
+}
