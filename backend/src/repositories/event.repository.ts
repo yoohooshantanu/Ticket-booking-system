@@ -57,7 +57,18 @@ export class EventRepository implements IEventRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await prisma.event.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      await tx.booking.deleteMany({
+        where: {
+          eventId: id,
+          status: 'CANCELLED',
+        },
+      });
+
+      await tx.event.delete({
+        where: { id },
+      });
+    });
   }
 
   async findUpcoming(now: Date): Promise<Event[]> {
@@ -106,7 +117,12 @@ export class EventRepository implements IEventRepository {
   }
 
   async hasBookings(id: string): Promise<boolean> {
-    const count = await prisma.booking.count({ where: { eventId: id } });
+    const count = await prisma.booking.count({
+      where: {
+        eventId: id,
+        status: 'CONFIRMED',
+      },
+    });
     return count > 0;
   }
 }
