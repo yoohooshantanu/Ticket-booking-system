@@ -1,4 +1,9 @@
-import type { Event, EventSearchParams } from '../types';
+import type {
+  CreateEventPayload,
+  Event,
+  EventSearchParams,
+  UpdateEventPayload,
+} from '../types';
 import { apiRequest } from './client';
 
 function toPaiseQueryValue(rupeesInput: string | undefined): string | undefined {
@@ -23,7 +28,7 @@ function toIsoDateQueryValue(dateInput: string | undefined, endOfDay = false): s
 }
 
 /**
- * Events API endpoints for browsing and searching events.
+ * Events API endpoints for browsing, searching, and administering events.
  */
 export const eventsApi = {
   listUpcoming(): Promise<Event[]> {
@@ -65,5 +70,32 @@ export const eventsApi = {
 
     const queryString = query.toString();
     return apiRequest<Event[]>(queryString ? `/events/search?${queryString}` : '/events/search');
+  },
+
+  create(payload: CreateEventPayload): Promise<Event> {
+    return apiRequest<Event>('/events', {
+      method: 'POST',
+      body: payload,
+    });
+  },
+
+  update(id: string, payload: UpdateEventPayload): Promise<Event> {
+    return apiRequest<Event>(`/events/${id}`, {
+      method: 'PUT',
+      body: payload,
+    });
+  },
+
+  delete(id: string): Promise<void> {
+    return apiRequest<void>(`/events/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  addSeats(id: string, seats: number): Promise<Event> {
+    return apiRequest<Event>(`/events/${id}/add-seats`, {
+      method: 'POST',
+      body: { seats },
+    });
   },
 };

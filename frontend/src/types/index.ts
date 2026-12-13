@@ -52,7 +52,20 @@ export interface Booking {
   bookedAt: string;
   status: BookingStatus;
   cancelledAt: string | null;
+  event?: Event;
 }
+
+export interface CreateEventPayload {
+  code: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  startsAt: string;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
+
+export type UpdateEventPayload = Partial<CreateEventPayload>;
 
 export interface EventSearchParams {
   name?: string;

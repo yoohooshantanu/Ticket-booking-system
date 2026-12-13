@@ -1,14 +1,16 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { AdminRoute } from './components/AdminRoute';
 import { Navbar } from './components/Navbar';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
+import { AdminEventsPage } from './pages/AdminEventsPage';
 import { EventsPage } from './pages/EventsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { RegisterPage } from './pages/RegisterPage';
 
 /**
- * Root application shell wiring AuthProvider, navigation bar, and protected routes.
+ * Root application shell wiring AuthProvider, navigation bar, protected routes, and admin routes.
  */
 export function App() {
   return (
@@ -23,6 +25,10 @@ export function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/" element={<EventsPage />} />
               <Route path="/bookings" element={<MyBookingsPage />} />
+            </Route>
+
+            <Route element={<AdminRoute />}>
+              <Route path="/admin/events" element={<AdminEventsPage />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />

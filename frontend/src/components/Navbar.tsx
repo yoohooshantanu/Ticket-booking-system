@@ -42,6 +42,11 @@ export function Navbar() {
               <NavLink to="/bookings" className={navLinkClass}>
                 My Bookings
               </NavLink>
+              {isAdmin && (
+                <NavLink to="/admin/events" className={navLinkClass}>
+                  Admin Events
+                </NavLink>
+              )}
             </div>
           )}
         </div>
