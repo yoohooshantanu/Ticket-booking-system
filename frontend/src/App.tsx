@@ -1,15 +1,35 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navbar } from './components/Navbar';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { AuthProvider } from './context/AuthContext';
+import { EventsPage } from './pages/EventsPage';
+import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
+import { RegisterPage } from './pages/RegisterPage';
 
 /**
- * Root application router shell; feature routes and pages will be added in later steps.
+ * Root application shell wiring AuthProvider, navigation bar, and protected routes.
  */
 export function App() {
   return (
-    <main className="min-h-screen p-6">
-      <Routes>
-        <Route path="/" element={<h1>Event Ticket Booking System</h1>} />
-      </Routes>
-    </main>
+    <AuthProvider>
+      <div className="min-h-screen bg-slate-50 text-slate-900">
+        <Navbar />
+        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+
+            <Route element={<ProtectedRoute />}>
+              <Route path="/" element={<EventsPage />} />
+              <Route path="/bookings" element={<MyBookingsPage />} />
+            </Route>
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+      </div>
+    </AuthProvider>
   );
 }
 
