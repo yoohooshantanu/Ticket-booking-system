@@ -119,6 +119,7 @@ describe('Events API', () => {
         { ...baseBody, ticketPrice: -100 },
         { ...baseBody, seatsAvailable: -5 },
         { ...baseBody, startsAt: 'not-a-valid-date' },
+        { ...baseBody, startsAt: new Date(Date.now() - 60_000).toISOString() },
       ];
 
       for (const payload of invalidPayloads) {
