@@ -63,21 +63,7 @@ The project was developed using a test-first (Red-Green) workflow: tests were wr
 
 ## Screenshots
 
-### Events
-
-![Events listing](docs/screenshot/events.png)
-
-### Event booking
-
-![Event booking flow](docs/screenshot/events-booking.png)
-
-### My bookings
-
-![Bookings page](docs/screenshot/bookings.png)
-
-### Admin event management
-
-![Admin events page](docs/screenshot/admin-events.png)
+Screenshots are not yet present in the GitHub repository. Add the four image files under `docs/screenshot/` and embed them here once they have been pushed.
 
 ## Deployment
 
@@ -91,7 +77,7 @@ AI tools were used as development assistance for planning, implementation suppor
 
 ## Prompt & Chat Histories
 
-Relevant prompts and AI-assisted development notes are maintained in [`docs/prompts/`](docs/prompts/). They provide context for the tasks, constraints, and verification performed during development.
+Prompt and chat history files should be added under `docs/` and linked here once they are available in the repository.
 
 ## Future Improvements
 
