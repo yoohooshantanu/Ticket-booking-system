@@ -1,8 +1,8 @@
 # Event Ticket Booking System
 
-[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+[![CI](https://github.com/yoohooshantanu/Ticket-booking-system/actions/workflows/ci.yml/badge.svg)](https://github.com/yoohooshantanu/Ticket-booking-system/actions/workflows/ci.yml)
 
-TicketBox is a full-stack Event Ticket Booking System built with strict Test-Driven Development (Red-Green-Refactor) and a layered SOLID backend architecture. Users can register, authenticate with JWTs, search upcoming events, reserve seats atomically without overselling, view digital ticket passes, and cancel eligible bookings, while administrators manage event listings and seat inventory.
+TicketBox is a full-stack Event Ticket Booking System built with test-first (Red-Green) development and a layered SOLID backend architecture. Users can register, authenticate with JWTs, search upcoming events, reserve seats atomically without overselling, view digital ticket passes, and cancel eligible bookings, while administrators manage event listings and seat inventory.
 
 ## Features
 
@@ -123,7 +123,7 @@ All API errors return a uniform JSON envelope:
 ### 1. Clone the repository
 
 ```bash
-git clone <TODO: add repository URL>
+git clone https://github.com/yoohooshantanu/Ticket-booking-system.git
 cd Ticket-booking-system
 ```
 
@@ -139,7 +139,7 @@ npm run dev
 ```
 
 - Default backend port: `4000` (configured via `PORT` in `backend/.env`).
-- Seeded admin account: `admin@example.com` with password read from `SEED_ADMIN_PASSWORD` in `backend/.env` (defaults to `AdminPassword123!` in `backend/prisma/seed.ts` when unset). The seed script also upserts 5 upcoming sample events across categories.
+- Seeded admin account: `admin@example.com` with password read from `SEED_ADMIN_PASSWORD` in `backend/.env`. Outside production it falls back to `AdminPassword123!` when unset; in production it is required. The seed script also upserts 5 upcoming sample events across categories.
 
 ### 3. Frontend (`http://localhost:5173`)
 
@@ -208,7 +208,7 @@ All files          |   93.22 |    73.42 |   96.77 |   93.36 |
 
 ## TDD Workflow
 
-The backend was developed following Red-Green-Refactor:
+The backend was developed test-first (Red-Green), with refactoring done inline:
 - **Events & bookings:** Failing integration and unit tests committed first (`48cf20e`), followed by minimal implementation (`244a380`).
 - **Past-event validation:** Failing test committed first (`a1a350c`), followed by validation fix (`60fa249`).
 - **Security hardening:** Failing tests for production `JWT_SECRET` checks, rate limiting, Helmet headers, and body size/JSON errors committed first (`7927b50`), followed by the implementation (`2d20916`).
@@ -217,12 +217,15 @@ The backend was developed following Red-Green-Refactor:
 
 ## Screenshots
 
-<!-- TODO: Capture application screenshots, save them under docs/screenshots/, and embed them here. -->
-`TODO:` Add UI screenshots under `docs/screenshots/` (directory does not exist yet) and embed them here, for example:
-- Events Dashboard (`docs/screenshots/events.png`)
-- My Bookings Ticket Passes (`docs/screenshots/bookings.png`)
-- Admin Manage Events (`docs/screenshots/admin-events.png`)
-- Login / Register (`docs/screenshots/login.png`)
+![Events dashboard](docs/screenshots/events.png)
+
+![Booking modal](docs/screenshots/events-booking.png)
+
+![My bookings](docs/screenshots/booking.png)
+
+![Admin events](docs/screenshots/admin-events.png)
+
+![Login](docs/screenshots/login.png)
 
 ## Security
 
@@ -234,19 +237,18 @@ The backend was developed following Red-Green-Refactor:
 - **Rate limiting & proxy trust:** `express-rate-limit` on `POST /api/auth/login` (default 10 requests / 15 min) and `POST /api/auth/register` (default 5 requests / 1 hour) returning `429 RATE_LIMITED`, with configurable `TRUST_PROXY`. Disabled by default when `NODE_ENV=test`.
 - **Request body limits & error normalization:** `express.json({ limit })` (default `10kb`) with `errorHandler` mapping oversized payloads to `413 PAYLOAD_TOO_LARGE` and malformed JSON to `400 INVALID_JSON`.
 - **CORS & validation:** CORS restricted to `FRONTEND_ORIGIN`; all inputs and query parameters validated with Zod.
+- **Seed hardening:** `seed.ts` refuses to run in production without `SEED_ADMIN_PASSWORD`.
 
 ### Not Yet Done
 - Refresh tokens, token revocation/blocklisting, and HTTP-only cookie storage (tokens currently live in `localStorage`).
 - Distributed rate limiting backed by Redis (current rate limiter uses in-memory storage per process).
 - Account lockout, email verification, or multi-factor authentication.
-- Hardening `backend/prisma/seed.ts` for production (it currently falls back to `AdminPassword123!` and resets `admin@example.com` on upsert if `SEED_ADMIN_PASSWORD` is unset).
 
 ## Deployment
 
 - **Live Frontend:** https://ticket-booking-system-neon.vercel.app
 - **Live Backend:** https://ticket-booking-system-g8m6.onrender.com
 - **Demo login (admin):** `admin@example.com` (password is the `SEED_ADMIN_PASSWORD` set on the server; shared on request)
-- **Note:** The backend runs on Render's free tier, so the first request after inactivity can take about 50 seconds. It uses SQLite on an ephemeral disk, so users and bookings reset on restart; the seed script recreates the admin and sample events. A production deployment would use PostgreSQL.
 - **Database note:** Local development, CI and the current Render deployment all use SQLite (`file:./dev.db` and `file:./test.db`). On Render's free tier the disk is ephemeral, so users and bookings reset on restart; the seed script recreates the admin and sample events. A production deployment should switch the Prisma datasource to PostgreSQL (`DATABASE_URL`), regenerate the migrations for Postgres, and run `npx prisma migrate deploy` with a strong `JWT_SECRET`, explicit `FRONTEND_ORIGIN`, and `TRUST_PROXY=1`.
 - **Cold start:** The first request after inactivity can take about 50 seconds on the free tier.
 
@@ -258,7 +260,7 @@ The backend was developed following Red-Green-Refactor:
 - **Claude (Anthropic):** Planning, prompt design, output review, and debugging git issues.
 
 ### Workflow
-I drove development in a strict Red-Green-Refactor loop: writing prompts with explicit constraints and error shapes, letting the agent write failing tests first, verifying the Red output, implementing minimal code to pass, and reviewing diffs and running tests myself before committing manually.
+I drove development in a test-first (Red-Green) loop: writing prompts with explicit constraints and error shapes, letting the agent write failing tests first, verifying the Red output, implementing minimal code to pass, and reviewing diffs and running tests myself before committing manually.
 
 ### Corrections I Made
 - **Recovered lost auth work:** Caught that the initial auth commit was missing implementation files due to a git stash issue, and recovered the implementation before moving forward.
@@ -268,7 +270,8 @@ I drove development in a strict Red-Green-Refactor loop: writing prompts with ex
 ### Reflection
 AI significantly accelerated boilerplate, Zod schemas, Prisma queries, and comprehensive integration test suites (including concurrency tests). However, it required constant supervision around git state, keeping strictly within Red vs. Green phase boundaries, and catching subtle UX/data inaccuracies such as synthetic progress percentages and past-event edge cases.
 
-- **Prompt & Chat Histories:** See the [prompts/](./prompts/) directory (`TODO:` add exported unedited chat histories there; currently contains `.gitkeep`).
+- **Prompt & chat histories:** See [prompts/](./prompts/): `prompts/antigravity/` (the full Antigravity transcript; all Antigravity work happened in one session), `prompts/gemini_design_guide.txt` (Nano Banana design chat) and `prompts/claude_guide.txt` (Claude chat).
+- I also used Claude to help word the application's written answers and the deployment notes; I edited them to reflect my own experience.
 
 ## Future Improvements
 
