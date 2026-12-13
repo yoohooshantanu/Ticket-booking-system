@@ -10,6 +10,7 @@ export interface AppConfig {
   databaseUrl: string;
   jwtSecret: string;
   jwtExpiresIn: string;
+  frontendOrigin: string;
 }
 
 function parsePort(rawPort: string | undefined): number {
@@ -29,4 +30,5 @@ export const config: AppConfig = {
   databaseUrl: process.env.DATABASE_URL ?? 'file:./dev.db',
   jwtSecret: process.env.JWT_SECRET ?? 'dev-jwt-secret-change-in-production',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
+  frontendOrigin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173',
 };
