@@ -211,8 +211,9 @@ All files          |   93.22 |    73.42 |   96.77 |   93.36 |
 The backend was developed test-first (Red-Green), with refactoring done inline:
 - **Events & bookings:** Failing integration and unit tests committed first (`48cf20e`), followed by minimal implementation (`244a380`).
 - **Past-event validation:** Failing test committed first (`a1a350c`), followed by validation fix (`60fa249`).
-- **Security hardening:** Failing tests for production `JWT_SECRET` checks, rate limiting, Helmet headers, and body size/JSON errors committed first (`7927b50`), followed by the implementation (`2d20916`).
+- **Security hardening:** Failing tests for production `JWT_SECRET` checks, rate limiting, Helmet headers, and body size/JSON errors committed first (`921c635`), followed by the implementation (`a789b8a`).
 - **Authentication:** The auth Red tests and Green implementation (`37e3e8e`, `80a0292`) were committed close together after recovering a lost auth implementation from a stash during git troubleshooting.
+- **Seed hardening:** `1c19c03` makes `SEED_ADMIN_PASSWORD` required in production.
 - **Frontend coverage note:** The frontend has lighter component-level coverage (8 test files / 13 tests) focused on key UI states (`EventCard`, `BookModal`, `EventForm`, `SearchFilters`, `LoginPage`, `MyBookingsPage`, `AdminEventsPage`, and `App` routing) rather than full end-to-end browser coverage.
 
 ## Screenshots
