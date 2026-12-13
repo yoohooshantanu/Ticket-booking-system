@@ -1,14 +1,21 @@
 import { Router } from 'express';
-import { authRouter } from './auth.routes';
+import { createAuthRouter, type RateLimitOptions } from './auth.routes';
 import { bookingRouter } from './booking.routes';
 import { eventRouter } from './event.routes';
 import { healthRouter } from './health.routes';
 
-const apiRouter = Router();
+/**
+ * Builds the root /api router with optional rate-limit overrides for isolated test apps.
+ */
+export function createApiRouter(rateLimitOptions?: RateLimitOptions): Router {
+  const router = Router();
 
-apiRouter.use(healthRouter);
-apiRouter.use('/auth', authRouter);
-apiRouter.use('/events', eventRouter);
-apiRouter.use('/bookings', bookingRouter);
+  router.use(healthRouter);
+  router.use('/auth', createAuthRouter(rateLimitOptions));
+  router.use('/events', eventRouter);
+  router.use('/bookings', bookingRouter);
 
-export { apiRouter };
+  return router;
+}
+
+export const apiRouter = createApiRouter();
