@@ -1,0 +1,417 @@
+Ticket System UI Redesign
+=========================
+
+You:
+hey gemini, i have a assessment to complete , which is done mostly i just want to improve the ui side to look a little more better , here is the files related to that
+you can check the code out in https://github.com/yoohooshantanu/Ticket-booking-system
+now lets go to work part , i want you to so me a better improve design for it also check out the code if you can
+
+Gemini:
+I wasn’t able to pull the repository contents directly from [https://github.com/yoohooshantanu/Ticket-booking-system](https://github.com/yoohooshantanu/Ticket-booking-system) via search, so my review is based on your 5 screenshots and the Incubyte Event Ticket Booking System requirements. Also, a quick heads-up: the FAQ lists the submission deadline as December 13, 10 PM, so keep any UI polish focused and fast to apply.   Event Ticket Booking System Incubyte Assessment.pdf+ 4
+What’s Working & What to Upgrade in the UI
+Your core layout and functionality are already clear—navigation (Events, My Bookings, Admin Events), search/filter controls, event cards, booking/cancellation actions, sign-in, and admin CRUD controls are all present. To make it look sharper and more deliberate for a craftsperson review:   swash-2026-12-13_19:25:51.jpg+ 4
+
+Surface & border contrast: Right now, the cool slate background (#f1f3f8 / #eef0f6), white cards, and soft gray borders sit very close in value, making cards and inputs feel slightly flat. Shifting to a crisp, slightly warmer or pure-white card surface with 1px borders (border-slate-200) and subtle elevation makes hierarchy much clearer.   swash-2026-12-13_19:25:51.jpg+ 4
+Filter bar hierarchy: On the Upcoming Events screen, all filter inputs currently share equal visual weight, and the Search / Reset buttons sit inline with the date row. Grouping keyword/category/price inputs cleanly and giving Search a clear primary action style while keeping Reset subtle will make scanning faster.   swash-2026-12-13_19:25:51.jpg
+Event card scannability: On each card, the category pill and event code (CON-12, CONC-2026-001) sit at the top, followed by three right-aligned metadata rows (Venue, Starts, Seats left) and a bottom price + CTA bar. Aligning key metadata cleanly, highlighting low/zero seat states (0 sold out vs. remaining seats), and keeping tabular-nums on prices, dates, and seat counts will make the grid feel much more polished.   swash-2026-12-13_19:25:51.jpg+ 1
+My Bookings & Admin rows: In My Bookings, putting CONFIRMED right next to the title works, though grouping Tickets, Total, and Booked at into clean micro-columns or chips makes long strings easier to read at a glance. In Manage Events, tightening button hierarchy (Edit and Add seats as secondary/outline actions, Delete as a distinct destructive action, and + Create Event as the primary CTA) will prevent visual noise.   swash-2026-12-13_19:27:02.jpg+ 1
+Typography & spacing consistency: Using tabular-nums for ₹1,212.00, seat counts, and dates, plus consistent vertical rhythm (space-y-6, gap-5) across views, will tie all five screens together into one cohesive design system.
+
+Improved UI Direction (Tailwind + React)
+Here is a cleaner, higher-contrast design system and refined Event Card + Filter Bar layout you can drop into your Tailwind/React components:
+JavaScript
+// Example: Cleaner Filter Bar + Event Card with tabular numbers & clear states
+export function EventFilterBar({ filters, onChange, onSearch, onReset }) {
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSearch();
+      }}
+      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+    >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="lg:col-span-2">
+          <label className="mb-1.5 block text-xs font-medium text-slate-600">
+            Event Name
+          </label>
+          <input
+            type="text"
+            value={filters.name}
+            onChange={(e) => onChange("name", e.target.value)}
+            placeholder="e.g. Midnight Indie Live"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-slate-600">
+            Venue
+          </label>
+          <input
+            type="text"
+            value={filters.venue}
+            onChange={(e) => onChange("venue", e.target.value)}
+            placeholder="e.g. Phoenix Arena"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-slate-600">
+            Category
+          </label>
+          <select
+            value={filters.category}
+            onChange={(e) => onChange("category", e.target.value)}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 focus:outline-none"
+          >
+            <option value="">All Categories</option>
+            <option value="concert">Concert</option>
+            <option value="conference">Conference</option>
+            <option value="sports">Sports</option>
+            <option value="theatre">Theatre</option>
+          </select>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-600">
+              Min (₹)
+            </label>
+            <input
+              type="number"
+              min="0"
+              value={filters.minPrice}
+              onChange={(e) => onChange("minPrice", e.target.value)}
+              placeholder="0"
+              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 tabular-nums focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-600">
+              Max (₹)
+            </label>
+            <input
+              type="number"
+              min="0"
+              value={filters.maxPrice}
+              onChange={(e) => onChange("maxPrice", e.target.value)}
+              placeholder="5000"
+              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 tabular-nums focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-slate-600">From</span>
+            <input
+              type="date"
+              value={filters.fromDate}
+              onChange={(e) => onChange("fromDate", e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 tabular-nums focus:border-indigo-600 focus:outline-none"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-slate-600">To</span>
+            <input
+              type="date"
+              value={filters.toDate}
+              onChange={(e) => onChange("toDate", e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 tabular-nums focus:border-indigo-600 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onReset}
+            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Reset
+          </button>
+          <button
+            type="submit"
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-indigo-700"
+          >
+            Search Events
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+export function EventCard({ event, onBook }) {
+  const isSoldOut = event.seatsAvailable <= 0;
+  const hasStarted = new Date(event.dateTime) <= new Date();
+  const isDisabled = isSoldOut || hasStarted;
+
+  return (
+    <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300 hover:shadow-sm">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+            {event.category}
+          </span>
+          <span className="font-mono text-xs text-slate-400">
+            {event.eventCode}
+          </span>
+        </div>
+
+        <h3 className="mt-3 text-lg font-semibold tracking-tight text-slate-900">
+          {event.name}
+        </h3>
+
+        <dl className="mt-4 space-y-2 border-t border-slate-100 pt-3.5 text-sm">
+          <div className="flex justify-between gap-4">
+            <dt className="text-slate-500">Venue</dt>
+            <dd className="text-right font-medium text-slate-800">
+              {event.venue}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-slate-500">Starts</dt>
+            <dd className="text-right font-medium text-slate-800 tabular-nums">
+              {event.formattedDate}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-slate-500">Seats left</dt>
+            <dd
+              className={`text-right font-semibold tabular-nums ${
+                isSoldOut
+                  ? "text-rose-600"
+                  : event.seatsAvailable < 20
+                    ? "text-amber-600"
+                    : "text-emerald-600"
+              }`}
+            >
+              {event.seatsAvailable}
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+        <div>
+          <p className="text-xs text-slate-500">Per ticket</p>
+          <p className="text-base font-bold text-slate-900 tabular-nums">
+            ₹{Number(event.price).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={isDisabled}
+          onClick={() => onBook(event)}
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+            isDisabled
+              ? "cursor-not-allowed bg-slate-100 text-slate-400"
+              : "bg-indigo-600 text-white hover:bg-indigo-700"
+          }`}
+        >
+          {isSoldOut ? "Sold out" : hasStarted ? "Started" : "Book Tickets"}
+        </button>
+      </div>
+    </article>
+  );
+}
+
+Quick Checklist Before Submitting
+
+Update screenshots: If you refresh the UI, re-capture the screenshots referenced in your README.md so they match the final build.
+AI transparency rules: Make sure every AI-assisted commit includes the Co-authored-by: trailer, your README.md has the "My AI Usage" section, and raw unedited chat/prompt files are placed in prompts/.
+Repo / bundle check: Verify that all changes are committed and, if submitting a bundle, run git bundle verify <your-full-name>.bundle before uploading.
+
+If you paste your current React/Tailwind component code here (for example, your Event Card, Bookings list, or Admin view), I can tailor the exact JSX/Tailwind classes directly to your existing props and state.
+
+You:
+show me a better design for it
+
+You:
+now give me a prompt i can give to antigravity to do the same
+
+Gemini:
+Here is a copy-paste prompt you can give to Antigravity to apply this exact UI upgrade across your React + Tailwind frontend while keeping all your existing backend API calls, business rules, and TDD tests intact:
+Plaintext
+Upgrade the UI of my TicketBox React + Tailwind frontend to match a clean, high-contrast modern SaaS aesthetic inspired by the target design, while preserving all existing API integrations, business rules, routing, and test behavior.
+
+Inspect the frontend codebase first so you adapt to my existing file structure, state, and API endpoints without breaking functionality.
+
+### Visual & Layout Direction
+- **Overall Surface & Hierarchy**: Use a clean off-white/slate app background (`#f6f7fb` / `#f8fafc`) with crisp pure-white (`#ffffff`) cards, panels, and inputs bordered by subtle `1px` borders (`#e2e8f0`) and soft shadows instead of flat low-contrast surfaces.
+- **Typography & Alignment**: Use clean sans-serif hierarchy with `tabular-nums` on all prices (`₹1,212.00`), dates/times, seat counts, and numeric inputs. Keep all labels, badges, and buttons aligned cleanly.
+- **Top Navigation Bar**:
+  - Keep the `T` indigo logo mark + `TicketBox` brand on the left, followed by navigation links (`Events`, `My Bookings`, and `Admin Events` with an `admin` pill when applicable) with a clear active tab indicator.
+  - Include a compact quick-search/command input with a shortcut hint (`⌘K` / `Ctrl+K`) on the right alongside user profile info (`SJ` avatar badge, user name, and `Logout` button).
+
+### Upcoming Events & Filter Panel
+- **Header & Summary Pill**: Display `"Explore Upcoming Events"` with a concise subtitle (`"Discover live concerts, tech conferences, sports tournaments, and theatrical performances near you."`) and a summary pill on the right showing live counts (e.g., total events, categories, venues).
+- **Filter Bar Card**:
+  - Group `Event Name` and `Venue` inputs on the top left, `From Date` and `To Date` inputs below them, a `Category` selector supporting category badges/options (`Concert`, `Conference`, `Sports`, `Theatre`), and `Price Range` (`Min ₹` to `Max ₹`) on the right.
+  - Pair `Reset Filters` (secondary outline button) with `Search Events` (primary indigo button with search icon).
+
+### Event Cards Grid
+- Render a responsive 3-column grid (`grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5`).
+- **Card Top Row**: Category badge with subtle tint/icon on the left and monospaced event code (`CON-12`, `CONC-2026-001`, `CONF-2026-002`, etc.) on the right.
+- **Card Body**: Bold event title (`Dhanji`, `Midnight Indie Live`, `Cloud Native Summit`, etc.), followed by clean key-value rows for `Venue`, `Starts`, and `Seats left`.
+  - When `seatsAvailable === 0` (or the event has started), show a clear `"Sold Out"` badge and `"0 seats remaining"` indicator, and render a disabled `"Sold Out"` button.
+  - When seats are available, show a green availability badge/pill (e.g., `95 left`, `200 left`) and a primary indigo `"Book Tickets"` button.
+- **Card Footer**: Display `"Per ticket"` and the formatted rupee price (`₹1,212.00`) on the left, and the action button on the right.
+
+### Secondary Views (My Bookings, Auth, Admin Events)
+- Apply the same crisp white card surface, `1px` slate borders, `tabular-nums` alignment, and clear primary/secondary/destructive button hierarchy to `My Bookings`, `Sign in` / `Register`, and `Manage Events` (`+ Create Event`, `Edit`, `Add seats`, `Delete`).
+- Make sure modals/forms for booking tickets, creating/editing events, and adding seats match the same clean styling and keep all validation and disabled states intact.
+
+### Guardrails
+- Do not change backend contracts, business logic, or existing test assertions unless needed for updated UI copy/selectors; update or add frontend tests where appropriate.
+- Keep components modular, clean, and well-structured.
+
+Once Antigravity applies the changes, remember to re-take your README.md screenshots and log the session in your prompts/ folder and commit co-authorship as required by the assessment guidelines.   Event Ticket Booking System Incubyte Assessment.pdf
+
+You:
+improvement for my booking page
+
+You:
+now prompt to do it also give a prompt to make the same design of ticket kind of design for event shown in events page that looks good
+
+Gemini:
+Here are the targeted prompts you can use with Antigravity (or your AI assistant) to apply these ticket-inspired visual improvements to both the My Bookings page and the Upcoming Events page.
+Prompt 1: For the "My Bookings" Page
+Plaintext
+Upgrade the UI of the "My Bookings" page in my TicketBox React + Tailwind frontend to feature an elevated, ticket-pass aesthetic inspired by the target design, while keeping all existing cancellation functionality, API logic, and user rules intact.
+
+### Key Visual & Layout Enhancements:
+1. Header & Quick Stats:
+   - Page title "My Bookings" with a friendly subtitle: "Review your ticket reservations, download passes, and manage cancellations."
+   - Add a subtle stats banner on the right: "Total Tickets: {count}" and status counts ("Confirmed: {confirmed} • Completed: {completed}").
+   - Add status filter tab chips: "All Bookings ({count})", "Upcoming", "Past", "Cancelled".
+
+2. Ticket-Pass Component Structure (Pass Row Design):
+   - Wrap each booking in a composite ticket-pass container: rounded-2xl, border border-slate-200 bg-white shadow-xs hover:shadow-md transition-all flex flex-col md:flex-row overflow-hidden relative.
+   - Left Ticket Stub / Date Badge:
+     - A dedicated left section with a subtle background tint (slate-50/indigo-50), separated from the body by a subtle vertical dashed line (perforation style) with half-circle notch cutouts at the top and bottom.
+     - Include a category icon (e.g., microphone for concerts, speech bubble/podium for conferences, trophy for sports) with large bold date text ("DEC 18, 2026"), time ("5:55 pm"), and calendar icon.
+   - Middle Event & Details Body:
+     - Event Title ("Midnight Indie Live") with category tag (e.g., "Concert", "Conference") and status badge ("CONFIRMED" in vibrant emerald green with a checkmark, or "CANCELLED" in muted red/gray).
+     - Event code ("CONC-2026-001") and Venue with map pin icon ("Phoenix Arena, Main Hall").
+     - Details Grid (4 clear micro-columns):
+       * Tickets: Number of tickets (e.g., "5 tickets" or "1 ticket") with icon.
+       * Total Paid: Bold "₹7,495.00" (or "₹1,212.00") in tabular numbers with price-per-ticket breakdown in small gray text below.
+       * Booked on: Exact booking timestamp ("13 Dec 2026, 6:09 pm").
+       * Booking ID / Code: Monospaced ID (e.g., "#TKT-82941-02").
+   - Right Action Stub:
+     - Clear right-side action area separated by another subtle dashed line/notch.
+     - "View Ticket / QR" secondary button (or ticket icon).
+     - "Cancel Booking" button with subtle trash/cancel icon (rose-50 background, red-600 text, border-rose-200, hover:bg-rose-100), only enabled when eligible (before event starts). Disabled state if already cancelled or past event.
+
+Keep all existing API booking cancellation triggers, state variables, and conditional disable checks unchanged.
+
+Prompt 2: For the Event Cards on the "Events" Page
+Plaintext
+Upgrade the event cards on the Upcoming Events dashboard in my TicketBox React + Tailwind frontend to adopt a cohesive, ticket-inspired pass design that looks premium and tactile, while preserving all Booking modals, states, and business logic.
+
+### Ticket Card Aesthetic & Structure:
+1. Physical Ticket Pass Layout:
+   - Box / Container: rounded-2xl border border-slate-200 bg-white hover:border-indigo-200 shadow-xs hover:shadow-md transition-all flex flex-col relative overflow-hidden.
+   - Add a subtle ticket notch cutout styling on the left and right borders near the top or a dashed perforated divider above the pricing/booking footer to give it an authentic ticket-stub feel.
+
+2. Top Header & Category Ribbon:
+   - A header row with an elegant category badge (e.g., Concert, Conference, Sports, Theatre) with visual micro-icons, paired with the monospaced event code ("CONC-2026-001", "CON-12") on the right.
+   - Large, clear event title ("Midnight Indie Live", "Cloud Native Summit") in bold slate-900 typography.
+
+3. Detailed Ticket Stub / Info Grid:
+   - Venue row with map pin icon and bold venue name.
+   - Date & Time row with calendar icon, clearly displaying the event schedule ("18 Dec 2026, 5:55 pm").
+   - Seats Left Status:
+     - If sold out: A soft rose-50 pill badge with a red dot saying "Sold Out • 0 seats remaining".
+     - If low seats (< 20): An amber warning pill showing "{seats} left • Selling fast".
+     - If plentiful: An emerald green badge showing "{seats} seats available".
+
+4. Ticket Stub Footer (Separated by subtle dashed perforation line):
+   - Left side: "Per ticket" small label over bold tabular price: "₹1,499.00".
+   - Right side: Interactive action button:
+     - Active: Indigo "Book Tickets →" with micro-ticket or arrow icon (hover: bg-indigo-700).
+     - Sold Out: Muted slate-100 button reading "Sold Out", disabled, with clear non-interactive styling.
+     - Started/Past: Muted button reading "Event Started", disabled.
+
+Ensure the "Book" button still triggers the exact booking quantity modal or action, and that all conditional disabled states remain completely intact.
+
+You:
+before i give the second prompt show me a look of how it will look on event page
+
+You:
+now lets improve the manage event page
+
+You:
+now prompt for it
+
+Gemini:
+Here is a copy-paste prompt you can give to Antigravity to upgrade the Manage Events (Admin) page to match this layout while keeping your existing admin endpoints, validation rules, and tests intact:
+Plaintext
+Upgrade the UI of the "Manage Events" (Admin) page in my TicketBox React + Tailwind frontend to match the high-contrast, structured admin dashboard design, while preserving all existing API calls (create, update, delete, add seats), business rule error handling, and test assertions.
+
+Inspect the admin components and forms first so you adapt smoothly to my existing state, modals/drawers, and endpoints.
+
+### Header & KPI Row
+- Keep the top header title `"Manage Events"` with the subtitle `"Create new events, edit listings, add seat inventory, and monitor ticket bookings."`
+- Display compact summary KPI cards on the top right (`Total Events`, `Total Seats`, `Active Bookings`) in crisp white `rounded-xl` cards with `1px` slate borders and `tabular-nums`, paired with the primary indigo `"+ Create Event"` button.
+- Include a clean filter/search bar (`"Search managed events..."`) above the event rows so admins can quickly filter by name, code, or venue.
+
+### Event Management Rows
+- Render each managed event as a structured horizontal card (`rounded-2xl border border-slate-200 bg-white p-4 shadow-xs`) divided into clear zones:
+  - **Left Schedule & Code Block**: Category icon, date & time (`DEC 17, 2026 • 6:36 pm`), and compact monospaced event code badge (`CON-12`, `CONC-2026-001`, `CONF-2026-002`) + category pill (`Concert`, `Conference`, etc.).
+  - **Event & Venue Info**: Bold event title (`Dhanji`, `Midnight Indie Live`, `Cloud Native Summit`), venue with map pin icon, and schedule line with calendar icon.
+  - **Ticket Price**: Bold `tabular-nums` rupee price (`₹1,212.00`, `₹1,499.00`, `₹2,999.00`).
+  - **Seat Availability & Progress Bar**: Show remaining vs. total seats (`0 / 450 seats available`, `95 / 500 seats available`, `200 / 300 seats available`) with a thin horizontal progress bar, percentage readout, and status badge (`Sold Out • 0 seats left` in rose, `{n} seats left` in amber when low, or `{n} seats available` in emerald).
+  - **Right Action Stack**: Clean vertical/grouped controls for `Edit Details`, `+ Add Seats` (soft indigo tint), and `Delete` (soft rose tint), keeping existing disabled/error states and modals intact.
+
+### Modals & Forms (Create / Edit / Add Seats)
+- Style create/edit event modals and the add-seats modal with the same crisp white surface, `1px` borders, `tabular-nums` inputs, and clear validation error banners (such as duplicate event code or invalid seat counts).
+
+### Guardrails
+- Do not change backend contracts, admin role checks, or business logic.
+- Update or add frontend test selectors/assertions only where needed, and keep components modular and clean.
+
+Before submitting, remember to refresh your README.md screenshots, append the raw session log to prompts/, and add the Co-authored-by: trailer to your commit message.
+
+You:
+can you also give a improvement for login and register page ?
+
+You:
+we dont add google or github login remove that for now
+
+You:
+You said now prompt for it
+now prompt for it
+
+Gemini:
+Here is a copy-paste prompt you can give to Antigravity to upgrade both the Login and Register pages without adding any Google or GitHub OAuth buttons, while keeping your existing /api/auth/login and /api/auth/register flows and tests intact:
+Plaintext
+Upgrade the UI of the Login ("Sign in") and Register ("Create account") views in my TicketBox React + Tailwind frontend to match the clean, high-contrast card design, while preserving all existing auth API calls, form state, validation, and test behavior.
+
+Inspect the auth components, forms, and tests first so you adapt smoothly to my existing structure without breaking anything.
+
+### Visual & Layout Direction
+- **Page & Card Surface**: Use a clean light slate background with subtle, low-contrast ticket/pass line art motifs in the background, and center a crisp white `rounded-2xl` auth card (`border border-slate-200`, soft shadow) with generous padding.
+- **Brand Header Inside Card**: Show the indigo TicketBox ticket/badge icon and `"TicketBox"` brand label at the top of the card, followed by a bold heading and concise subtitle:
+  - **Login**: `"Sign in to TicketBox"` with subtitle `"Access upcoming events, book tickets, and manage your reservations."`
+  - **Register**: `"Create account"` with subtitle `"Join TicketBox to browse upcoming events and book seats."`
+- **Form Inputs & Focus States**:
+  - Use clear labels (`Email address`, `Password`, and on Register `Full Name`), subtle leading icons inside inputs (mail, lock, user), and crisp `1px` borders with an indigo focus ring (`focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15`).
+  - Include a show/hide password toggle button on password fields, and keep `"Remember me"` on Login only if my existing form/state supports it (otherwise keep inputs focused on what the backend uses).
+  - Do NOT add Google, GitHub, or any third-party social login buttons.
+- **Primary CTA, View Switcher & Footer**:
+  - Full-width primary indigo button (`"Sign in to account →"` on Login, `"Create account →"` on Register) with clear loading/disabled states and inline error feedback.
+  - Below the button, include a clean switch link between views (`"Don't have an account? Create one"` on Login and `"Already have an account? Sign in"` on Register) plus a subtle `"Secure encrypted connection"` note at the bottom.
+
+### Guardrails
+- Do not add OAuth/social login providers or change backend auth contracts.
+- Keep existing form field names/labels and test assertions working; update or add frontend tests only where needed.
+
+Also, keep in mind that the FAQ lists the assessment deadline as December 13, 10 PM, so once Antigravity applies the UI changes, make sure to update your README.md screenshots, save the raw session log in prompts/, and include the Co-authored-by: trailer on your commits.   Incubyte pre-placement talk FAQ.pdf+ 1
