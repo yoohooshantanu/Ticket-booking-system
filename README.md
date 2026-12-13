@@ -1,5 +1,7 @@
 # Event Ticket Booking System
 
+[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+
 ## Overview
 
 <!-- Project description, architecture summary, and core capabilities will be documented here. -->
