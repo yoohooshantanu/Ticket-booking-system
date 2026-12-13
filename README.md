@@ -243,9 +243,12 @@ The backend was developed following Red-Green-Refactor:
 
 ## Deployment
 
-- **Live Frontend URL:** `TODO: add deployed frontend URL`
-- **Live Backend URL:** `TODO: add deployed backend URL`
-- **Database note:** Local development and CI tests use SQLite (`file:./dev.db` and `file:./test.db`). A production deployment should switch the Prisma datasource to PostgreSQL (`DATABASE_URL`) and run `npx prisma migrate deploy` with a strong `JWT_SECRET`, explicit `FRONTEND_ORIGIN`, and `TRUST_PROXY=1`.
+- **Live Frontend:** https://ticket-booking-system-neon.vercel.app
+- **Live Backend:** https://ticket-booking-system-g8m6.onrender.com
+- **Demo login (admin):** `admin@example.com` (password is the `SEED_ADMIN_PASSWORD` set on the server; shared on request)
+- **Note:** The backend runs on Render's free tier, so the first request after inactivity can take about 50 seconds. It uses SQLite on an ephemeral disk, so users and bookings reset on restart; the seed script recreates the admin and sample events. A production deployment would use PostgreSQL.
+- **Database note:** Local development, CI and the current Render deployment all use SQLite (`file:./dev.db` and `file:./test.db`). On Render's free tier the disk is ephemeral, so users and bookings reset on restart; the seed script recreates the admin and sample events. A production deployment should switch the Prisma datasource to PostgreSQL (`DATABASE_URL`), regenerate the migrations for Postgres, and run `npx prisma migrate deploy` with a strong `JWT_SECRET`, explicit `FRONTEND_ORIGIN`, and `TRUST_PROXY=1`.
+- **Cold start:** The first request after inactivity can take about 50 seconds on the free tier.
 
 ## My AI Usage
 
