@@ -3,15 +3,12 @@ import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
 import { EVENT_CATEGORIES, USER_ROLES } from '../src/types';
+import { resolveSeedAdminPassword } from '../src/utils/seedConfig';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
 const prisma = new PrismaClient();
 
-/**
- * Default password for the seeded admin account when SEED_ADMIN_PASSWORD is not set.
- */
-const DEFAULT_SEED_ADMIN_PASSWORD = 'AdminPassword123!';
 const ADMIN_EMAIL = 'admin@example.com';
 
 function daysFromNow(days: number): Date {
@@ -70,7 +67,7 @@ const SAMPLE_EVENTS = [
  * Seeds the database with an admin account and five upcoming sample events across categories.
  */
 async function main(): Promise<void> {
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD || DEFAULT_SEED_ADMIN_PASSWORD;
+  const adminPassword = resolveSeedAdminPassword(process.env);
   const passwordHash = await bcrypt.hash(adminPassword, 10);
 
   const admin = await prisma.user.upsert({
