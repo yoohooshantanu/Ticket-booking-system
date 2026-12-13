@@ -56,7 +56,7 @@ export class NotFoundError extends AppError {
  * Thrown on state conflicts such as duplicate keys or oversold seats (HTTP 409).
  */
 export class ConflictError extends AppError {
-  constructor(message = 'Resource conflict') {
-    super(message, 409, 'CONFLICT');
+  constructor(message = 'Resource conflict', code = 'CONFLICT') {
+    super(message, 409, code);
   }
 }
