@@ -14,6 +14,10 @@ export class EventService {
   constructor(private readonly eventRepository: IEventRepository) {}
 
   async createEvent(data: CreateEventData): Promise<Event> {
+    if (data.startsAt <= new Date()) {
+      throw new ValidationError('Event start date must be in the future');
+    }
+
     const existing = await this.eventRepository.findByCode(data.code);
     if (existing) {
       throw new ConflictError('An event with this code already exists');
@@ -23,6 +27,10 @@ export class EventService {
   }
 
   async updateEvent(id: string, data: UpdateEventData): Promise<Event> {
+    if (data.startsAt !== undefined && data.startsAt <= new Date()) {
+      throw new ValidationError('Event start date must be in the future');
+    }
+
     const existing = await this.eventRepository.findById(id);
     if (!existing) {
       throw new NotFoundError('Event not found');

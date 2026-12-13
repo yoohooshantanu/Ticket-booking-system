@@ -93,6 +93,8 @@ export function EventForm({
     const parsedDate = Date.parse(startsAt);
     if (!startsAt || Number.isNaN(parsedDate)) {
       errors.startsAt = 'Valid start date and time is required.';
+    } else if (parsedDate <= Date.now()) {
+      errors.startsAt = 'Start date and time must be in the future.';
     }
 
     const parsedRupees = Number(ticketPriceRupees);
@@ -220,6 +222,7 @@ export function EventForm({
         <input
           id="event-starts-at"
           type="datetime-local"
+          min={toDateTimeLocalValue(new Date().toISOString())}
           value={startsAt}
           onChange={(e) => setStartsAt(e.target.value)}
           className={inputClass}
