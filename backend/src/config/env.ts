@@ -22,13 +22,20 @@ function parsePort(rawPort: string | undefined): number {
 }
 
 /**
- * Typed application configuration loaded from the environment.
+ * Loads typed application configuration from the supplied environment object.
  */
-export const config: AppConfig = {
-  nodeEnv: process.env.NODE_ENV ?? 'development',
-  port: parsePort(process.env.PORT),
-  databaseUrl: process.env.DATABASE_URL ?? 'file:./dev.db',
-  jwtSecret: process.env.JWT_SECRET ?? 'dev-jwt-secret-change-in-production',
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
-  frontendOrigin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173',
-};
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  return {
+    nodeEnv: env.NODE_ENV ?? 'development',
+    port: parsePort(env.PORT),
+    databaseUrl: env.DATABASE_URL ?? 'file:./dev.db',
+    jwtSecret: env.JWT_SECRET ?? 'dev-jwt-secret-change-in-production',
+    jwtExpiresIn: env.JWT_EXPIRES_IN ?? '1h',
+    frontendOrigin: env.FRONTEND_ORIGIN ?? 'http://localhost:5173',
+  };
+}
+
+/**
+ * Typed application configuration loaded from the process environment.
+ */
+export const config: AppConfig = loadConfig(process.env);
