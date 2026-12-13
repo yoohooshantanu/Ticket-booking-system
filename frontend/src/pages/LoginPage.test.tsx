@@ -42,4 +42,23 @@ describe('LoginPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
   });
+
+  it('toggles password input visibility via the show/hide button', () => {
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <LoginPage />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    const passwordInput = screen.getByLabelText(/password/i);
+    const toggleBtn = screen.getByRole('button', { name: /toggle visibility/i });
+
+    expect(passwordInput).toHaveAttribute('type', 'password');
+    fireEvent.click(toggleBtn);
+    expect(passwordInput).toHaveAttribute('type', 'text');
+    fireEvent.click(toggleBtn);
+    expect(passwordInput).toHaveAttribute('type', 'password');
+  });
 });

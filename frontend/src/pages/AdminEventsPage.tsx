@@ -1,21 +1,28 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../api/client';
 import { eventsApi } from '../api/eventsApi';
 import { AddSeatsModal } from '../components/AddSeatsModal';
+import { AdminEventRow } from '../components/AdminEventRow';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { EventForm } from '../components/EventForm';
+import {
+  CalendarIcon,
+  CheckCircleIcon,
+  SearchIcon,
+  TicketIcon,
+} from '../components/Icons';
 import { Spinner } from '../components/Spinner';
 import { Toast, type ToastState } from '../components/Toast';
 import type { CreateEventPayload, Event } from '../types';
-import { formatEventDate } from '../utils/formatDate';
-import { formatPrice } from '../utils/formatPrice';
+import { hasEventStarted } from '../utils/formatDate';
 
 /**
- * Admin management page for creating, editing, deleting, and adding seats to events.
+ * Admin management page with KPI cards, instant filtering, horizontal inventory rows, and CRUD modals.
  */
 export function AdminEventsPage() {
   const [events, setEvents] = useState<Event[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -48,6 +55,37 @@ export function AdminEventsPage() {
   useEffect(() => {
     void fetchAllEvents();
   }, [fetchAllEvents]);
+
+  const stats = useMemo(() => {
+    let availableSeats = 0;
+    let upcomingCount = 0;
+
+    for (const event of events) {
+      availableSeats += event.seatsAvailable;
+      if (!hasEventStarted(event.startsAt)) {
+        upcomingCount += 1;
+      }
+    }
+
+    return {
+      totalEvents: events.length,
+      availableSeats,
+      upcomingCount,
+    };
+  }, [events]);
+
+  const filteredEvents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) {
+      return events;
+    }
+    return events.filter(
+      (event) =>
+        event.name.toLowerCase().includes(q) ||
+        event.code.toLowerCase().includes(q) ||
+        event.venue.toLowerCase().includes(q)
+    );
+  }, [events, searchQuery]);
 
   const openCreateModal = () => {
     setEditingEvent(null);
@@ -146,92 +184,112 @@ export function AdminEventsPage() {
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Header & KPI Row */}
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
             Manage Events
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Create new events, edit listings, add seat inventory, or remove unbooked events.
+          <p className="mt-1 text-sm text-slate-500">
+            Create new events, edit listings, add seat inventory, and monitor ticket bookings.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700"
-        >
-          + Create Event
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-2xs">
+            <CalendarIcon className="h-4 w-4 text-indigo-500" />
+            <div>
+              <div className="text-[11px] font-medium text-slate-500">Total Events</div>
+              <div className="text-sm font-bold text-slate-900 tabular-nums">
+                {stats.totalEvents}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-2xs">
+            <TicketIcon className="h-4 w-4 text-indigo-500" />
+            <div>
+              <div className="text-[11px] font-medium text-slate-500">Seats available</div>
+              <div className="text-sm font-bold text-slate-900 tabular-nums">
+                {stats.availableSeats.toLocaleString('en-IN')}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-2xs">
+            <CheckCircleIcon className="h-4 w-4 text-emerald-600" />
+            <div>
+              <div className="text-[11px] font-medium text-slate-500">Upcoming</div>
+              <div className="text-sm font-bold text-slate-900 tabular-nums">
+                {stats.upcomingCount}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex h-11 items-center justify-center rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+          >
+            + Create Event
+          </button>
+        </div>
       </div>
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
       <ErrorMessage message={loadError} />
 
+      {/* Search Bar Row */}
+      {!isLoading && events.length > 0 && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm font-medium text-slate-600 tabular-nums">
+            Showing {filteredEvents.length} of {events.length}{' '}
+            {events.length === 1 ? 'event' : 'events'}
+          </p>
+
+          <div className="relative w-full sm:w-72">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              aria-label="Search managed events"
+              placeholder="Search managed events..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-10 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            />
+          </div>
+        </div>
+      )}
+
       {isLoading ? (
         <Spinner label="Loading events..." />
       ) : events.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-2xs">
           <h2 className="text-base font-semibold text-slate-900">No events yet</h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-500">
             Create your first event to make tickets available for booking.
           </p>
         </div>
+      ) : filteredEvents.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center shadow-2xs">
+          <h2 className="text-base font-semibold text-slate-900">No matching events</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            No events match &ldquo;{searchQuery}&rdquo;. Try another name, code, or venue.
+          </p>
+        </div>
       ) : (
-        <div className="space-y-4">
-          {events.map((event) => (
-            <article
+        <div className="space-y-3.5">
+          {filteredEvents.map((event) => (
+            <AdminEventRow
               key={event.id}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm lg:flex-row lg:items-center"
-            >
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="font-mono text-xs font-semibold text-slate-500">
-                    {event.code}
-                  </span>
-                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold capitalize text-indigo-700">
-                    {event.category}
-                  </span>
-                </div>
-
-                <h2 className="text-lg font-semibold text-slate-900">{event.name}</h2>
-
-                <p className="text-sm text-slate-600">
-                  {event.venue} · {formatEventDate(event.startsAt)} ·{' '}
-                  <span className="font-semibold text-slate-900">
-                    {formatPrice(event.ticketPrice)}
-                  </span>{' '}
-                  · <span className="font-semibold">{event.seatsAvailable}</span> seats available
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => openEditModal(event)}
-                  className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSeatsError(null);
-                    setSeatsEvent(event);
-                  }}
-                  className="rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
-                >
-                  Add seats
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEventToDelete(event)}
-                  className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
-                >
-                  Delete
-                </button>
-              </div>
-            </article>
+              event={event}
+              onEdit={openEditModal}
+              onAddSeats={(target) => {
+                setSeatsError(null);
+                setSeatsEvent(target);
+              }}
+              onDelete={setEventToDelete}
+            />
           ))}
         </div>
       )}
@@ -244,9 +302,19 @@ export function AdminEventsPage() {
             aria-labelledby="event-form-title"
             className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
           >
-            <h2 id="event-form-title" className="mb-4 text-xl font-bold text-slate-900">
-              {editingEvent ? 'Edit Event' : 'Create Event'}
-            </h2>
+            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 id="event-form-title" className="text-xl font-bold text-slate-900">
+                {editingEvent ? 'Edit Event' : 'Create Event'}
+              </h2>
+              <button
+                type="button"
+                onClick={closeFormModal}
+                aria-label="Close event dialog"
+                className="rounded-lg px-2 py-1 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              >
+                ✕
+              </button>
+            </div>
             <EventForm
               initialEvent={editingEvent}
               apiError={formError}

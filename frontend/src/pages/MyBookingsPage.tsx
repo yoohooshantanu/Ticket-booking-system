@@ -1,22 +1,22 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { bookingsApi } from '../api/bookingsApi';
 import { ApiError } from '../api/client';
 import { eventsApi } from '../api/eventsApi';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage } from '../components/ErrorMessage';
+import { CheckCircleIcon, TicketIcon } from '../components/Icons';
 import { Spinner } from '../components/Spinner';
+import { TicketPassCard, type EnrichedBooking } from '../components/TicketPassCard';
+import { TicketPassModal } from '../components/TicketPassModal';
 import { Toast, type ToastState } from '../components/Toast';
-import { BOOKING_STATUSES, type Booking, type Event } from '../types';
-import { formatEventDate, hasEventStarted } from '../utils/formatDate';
-import { formatPrice } from '../utils/formatPrice';
+import { BOOKING_STATUSES } from '../types';
+import { hasEventStarted } from '../utils/formatDate';
 
-interface EnrichedBooking extends Booking {
-  resolvedEvent?: Event;
-}
+type BookingFilterTab = 'ALL' | 'UPCOMING' | 'PAST' | 'CANCELLED';
 
 /**
- * Displays the authenticated user's bookings with status badges and self-service cancellation.
+ * Displays the authenticated user's bookings as ticket passes with stats, filters, and cancellation.
  */
 export function MyBookingsPage() {
   const [bookings, setBookings] = useState<EnrichedBooking[]>([]);
@@ -24,6 +24,8 @@ export function MyBookingsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
 
+  const [activeTab, setActiveTab] = useState<BookingFilterTab>('ALL');
+  const [passToView, setPassToView] = useState<EnrichedBooking | null>(null);
   const [bookingToCancel, setBookingToCancel] = useState<EnrichedBooking | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
 
@@ -82,106 +84,157 @@ export function MyBookingsPage() {
     }
   };
 
+  const stats = useMemo(() => {
+    let totalTickets = 0;
+    let confirmedUpcoming = 0;
+    let completed = 0;
+    let cancelled = 0;
+
+    for (const booking of bookings) {
+      const event = booking.resolvedEvent;
+      const started = event ? hasEventStarted(event.startsAt) : true;
+
+      if (booking.status === BOOKING_STATUSES.CANCELLED) {
+        cancelled += 1;
+      } else {
+        totalTickets += booking.tickets;
+        if (started) {
+          completed += 1;
+        } else {
+          confirmedUpcoming += 1;
+        }
+      }
+    }
+
+    return {
+      all: bookings.length,
+      totalTickets,
+      confirmedUpcoming,
+      completed,
+      cancelled,
+    };
+  }, [bookings]);
+
+  const filteredBookings = useMemo(() => {
+    if (activeTab === 'ALL') {
+      return bookings;
+    }
+
+    return bookings.filter((booking) => {
+      const started = booking.resolvedEvent
+        ? hasEventStarted(booking.resolvedEvent.startsAt)
+        : true;
+
+      if (activeTab === 'CANCELLED') {
+        return booking.status === BOOKING_STATUSES.CANCELLED;
+      }
+      if (activeTab === 'UPCOMING') {
+        return booking.status === BOOKING_STATUSES.CONFIRMED && !started;
+      }
+      return booking.status === BOOKING_STATUSES.CONFIRMED && started;
+    });
+  }, [bookings, activeTab]);
+
+  const tabs: { key: BookingFilterTab; label: string; count: number }[] = [
+    { key: 'ALL', label: `All Bookings (${stats.all})`, count: stats.all },
+    { key: 'UPCOMING', label: `Upcoming (${stats.confirmedUpcoming})`, count: stats.confirmedUpcoming },
+    { key: 'PAST', label: `Past (${stats.completed})`, count: stats.completed },
+    { key: 'CANCELLED', label: `Cancelled (${stats.cancelled})`, count: stats.cancelled },
+  ];
+
   return (
     <section className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          My Bookings
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Review your ticket reservations and cancel eligible upcoming bookings.
-        </p>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
+            My Bookings
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Review your ticket reservations, download passes, and manage cancellations.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs tabular-nums">
+            <TicketIcon className="h-4 w-4 text-indigo-500" />
+            <span>Total Tickets: {stats.totalTickets}</span>
+          </div>
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs tabular-nums">
+            <CheckCircleIcon className="h-4 w-4 text-emerald-600" />
+            <span>
+              Confirmed: {stats.confirmedUpcoming} • Completed: {stats.completed}
+            </span>
+          </div>
+        </div>
       </div>
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
       <ErrorMessage message={loadError} />
 
-      {isLoading ? (
-        <Spinner label="Loading your bookings..." />
-      ) : bookings.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-          <h2 className="text-base font-semibold text-slate-900">No bookings yet</h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Explore upcoming events and reserve your seats.
-          </p>
-          <Link
-            to="/"
-            className="mt-4 inline-flex rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
-          >
-            Browse Events
-          </Link>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {bookings.map((booking) => {
-            const event = booking.resolvedEvent;
-            const isConfirmed = booking.status === BOOKING_STATUSES.CONFIRMED;
-            const eventStarted = event ? hasEventStarted(event.startsAt) : true;
-            const canCancel = isConfirmed && Boolean(event) && !eventStarted;
-
+      {!isLoading && bookings.length > 0 && (
+        <div
+          role="tablist"
+          aria-label="Filter bookings by status"
+          className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1"
+        >
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.key;
             return (
-              <article
-                key={booking.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:flex-row sm:items-center"
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab.key)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition tabular-nums ${
+                  isActive
+                    ? 'bg-white font-semibold text-slate-900 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
               >
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h2 className="text-lg font-semibold text-slate-900">
-                      {event?.name ?? `Event ${booking.eventId}`}
-                    </h2>
-                    <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        isConfirmed
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-slate-200 text-slate-700'
-                      }`}
-                    >
-                      {booking.status}
-                    </span>
-                  </div>
-
-                  <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
-                    <div>
-                      <dt className="inline font-medium text-slate-500">Event date: </dt>
-                      <dd className="inline text-slate-800">
-                        {event ? formatEventDate(event.startsAt) : 'Unavailable'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="inline font-medium text-slate-500">Tickets: </dt>
-                      <dd className="inline font-semibold text-slate-800">{booking.tickets}</dd>
-                    </div>
-                    <div>
-                      <dt className="inline font-medium text-slate-500">Total: </dt>
-                      <dd className="inline font-semibold text-slate-900">
-                        {formatPrice(booking.totalPrice)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="inline font-medium text-slate-500">Booked at: </dt>
-                      <dd className="inline text-slate-700">
-                        {formatEventDate(booking.bookedAt)}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-
-                {canCancel && (
-                  <div className="shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setBookingToCancel(booking)}
-                      className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                )}
-              </article>
+                {tab.label}
+              </button>
             );
           })}
         </div>
       )}
+
+      {isLoading ? (
+        <Spinner label="Loading your bookings..." />
+      ) : bookings.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-2xs">
+          <h2 className="text-base font-semibold text-slate-900">No bookings yet</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Explore upcoming events and reserve your seats.
+          </p>
+          <Link
+            to="/"
+            className="mt-4 inline-flex rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700"
+          >
+            Browse Events
+          </Link>
+        </div>
+      ) : filteredBookings.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center shadow-2xs">
+          <h2 className="text-base font-semibold text-slate-900">No bookings in this view</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Switch tabs to view your other ticket reservations.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filteredBookings.map((booking) => (
+            <TicketPassCard
+              key={booking.id}
+              booking={booking}
+              onViewPass={setPassToView}
+              onCancelClick={setBookingToCancel}
+            />
+          ))}
+        </div>
+      )}
+
+      <TicketPassModal booking={passToView} onClose={() => setPassToView(null)} />
 
       <ConfirmDialog
         isOpen={Boolean(bookingToCancel)}

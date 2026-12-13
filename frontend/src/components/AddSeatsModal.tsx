@@ -52,12 +52,24 @@ export function AddSeatsModal({
         aria-labelledby="add-seats-title"
         className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
       >
-        <h2 id="add-seats-title" className="text-lg font-bold text-slate-900">
-          Add Seats
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          {event.name} (currently {event.seatsAvailable} available)
-        </p>
+        <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+          <div>
+            <h2 id="add-seats-title" className="text-lg font-bold text-slate-900">
+              Add Seats
+            </h2>
+            <p className="mt-0.5 text-sm text-slate-600 tabular-nums">
+              {event.name} · {event.seatsAvailable} available
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close add seats dialog"
+            className="rounded-lg px-2 py-1 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+          >
+            ✕
+          </button>
+        </div>
 
         <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
           <ErrorMessage message={apiError ?? validationError} />
@@ -73,7 +85,7 @@ export function AddSeatsModal({
               step="1"
               value={seatsInput}
               onChange={(e) => setSeatsInput(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             />
           </div>
 

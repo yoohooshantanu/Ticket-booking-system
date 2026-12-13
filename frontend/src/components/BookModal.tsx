@@ -74,10 +74,10 @@ export function BookModal({
           </button>
         </div>
 
-        <div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
-          <p>{event.venue}</p>
-          <p className="mt-0.5">{formatEventDate(event.startsAt)}</p>
-          <p className="mt-1 font-medium text-slate-800">
+        <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50 p-3.5 text-sm text-slate-600">
+          <p className="font-medium text-slate-800">{event.venue}</p>
+          <p className="mt-0.5 tabular-nums">{formatEventDate(event.startsAt)}</p>
+          <p className="mt-1.5 font-medium text-slate-800 tabular-nums">
             {formatPrice(event.ticketPrice)} per ticket · {event.seatsAvailable} seats available
           </p>
         </div>
@@ -95,14 +95,14 @@ export function BookModal({
                 onClick={handleDecrement}
                 disabled={clampedTickets <= 1 || isSubmitting}
                 aria-label="Decrease tickets"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 -
               </button>
               <span
                 aria-labelledby="ticket-count-label"
                 data-testid="ticket-count"
-                className="min-w-8 text-center text-base font-bold text-slate-900"
+                className="min-w-8 text-center text-base font-bold text-slate-900 tabular-nums"
               >
                 {clampedTickets}
               </span>
@@ -111,7 +111,7 @@ export function BookModal({
                 onClick={handleIncrement}
                 disabled={clampedTickets >= event.seatsAvailable || isSubmitting}
                 aria-label="Increase tickets"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 +
               </button>
@@ -120,7 +120,7 @@ export function BookModal({
 
           <div className="flex items-center justify-between border-t border-slate-100 pt-4">
             <span className="text-sm font-medium text-slate-600">Total price</span>
-            <span data-testid="total-price" className="text-xl font-bold text-slate-900">
+            <span data-testid="total-price" className="text-xl font-bold text-slate-900 tabular-nums">
               {formatPrice(totalPrice)}
             </span>
           </div>

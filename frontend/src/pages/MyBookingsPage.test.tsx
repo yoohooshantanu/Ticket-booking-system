@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bookingsApi } from '../api/bookingsApi';
@@ -30,7 +30,7 @@ describe('MyBookingsPage', () => {
     vi.clearAllMocks();
   });
 
-  it('shows Cancel button only for CONFIRMED bookings whose event has not started', async () => {
+  it('enables Cancel Booking only for CONFIRMED bookings whose event has not started and filters via tabs', async () => {
     const futureIso = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const pastIso = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
 
@@ -119,8 +119,16 @@ describe('MyBookingsPage', () => {
     expect(screen.getByText('Started Conference')).toBeInTheDocument();
     expect(screen.getByText('Cancelled Theatre')).toBeInTheDocument();
     expect(screen.getByText('₹3,000.00')).toBeInTheDocument();
+    expect(screen.getByText('Total Tickets: 3')).toBeInTheDocument();
+    expect(screen.getByText('Confirmed: 1 • Completed: 1')).toBeInTheDocument();
 
-    const cancelButtons = screen.getAllByRole('button', { name: /^cancel$/i });
-    expect(cancelButtons).toHaveLength(1);
+    const cancelButtons = screen.getAllByRole('button', { name: /cancel booking/i });
+    expect(cancelButtons).toHaveLength(3);
+    expect(cancelButtons.filter((btn) => !btn.hasAttribute('disabled'))).toHaveLength(1);
+    expect(cancelButtons.filter((btn) => btn.hasAttribute('disabled'))).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole('tab', { name: /cancelled \(1\)/i }));
+    expect(screen.getByText('Cancelled Theatre')).toBeInTheDocument();
+    expect(screen.queryByText('Upcoming Concert')).not.toBeInTheDocument();
   });
 });
